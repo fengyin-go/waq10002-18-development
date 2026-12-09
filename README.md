@@ -69,4 +69,19 @@ npm run build
   `frontend/src/data/seed.ts`。
 - 状态流转由 `local-service.ts` 统一落盘，模块级字段校验和动作规则在
   `frontend/src/domain/<模块>.ts`，共享页面不写业务判断。
-- 想回到初始数据：清掉浏览器里 `pipeline-patrol:entries` 这一项，或调用 `resetModule(模块)`。
+- 各模块按 `pipeline-patrol:entries:<模块>` 分键持久化（旧版整包键
+  `pipeline-patrol:entries` 首次读取时自动迁移）。想回到初始数据：清掉浏览器里所有
+  `pipeline-patrol:entries:` 开头的项，或调用 `resetModule(模块)`。
+
+## 腐蚀评估的涂层复测文件接收
+
+- 涂层检测页导出的 CSV，可在腐蚀评估页的评估单上点「接收复测文件」导入；
+  逐行与涂层台账核对（登记编号、生效版本、检测段落都要对得上且台账已确认），
+  核对结果落到腐蚀评估复核台账，评估状态保持「待确认」，只能由复核员办理确认推进。
+- CSV 里的英文逗号、引号和附注换行都保留原文；接收记录可按涂层登记编号查回
+  哪条未被接收、为什么。
+- 确认评估时把当次实际采用的涂层资料固化成凭据（一次形成、不再改写），
+  刷新后仍可按评估登记编号查到采用的涂层编号、生效版本和当时的复核结果。
+- 复核台账单独存放在 `pipeline-patrol:corrosion-review`。
+- 端到端校验（Chromium 六倍 CPU 降速、一万条清管记录、确认时延测量）：
+  `cd frontend && npm run test:perf`。

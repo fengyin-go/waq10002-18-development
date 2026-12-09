@@ -113,3 +113,6 @@ desktop.ini
 !**/.env.example
 !.env.example
 # END LOCAL BUILD EXCLUSIONS
+
+# 端到端测试临时文件
+frontend/perf/.tmp/

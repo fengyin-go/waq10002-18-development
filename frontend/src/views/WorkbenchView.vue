@@ -60,6 +60,20 @@
             >
               {{ action }}
             </button>
+            <label
+              v-if="meta.key === 'corrosion' && row.pending"
+              class="link receive-link"
+              :data-testid="`receive-${row.id}`"
+            >
+              接收复测文件
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                hidden
+                :data-testid="`receive-file-${row.id}`"
+                @change="receiveFile(row, $event)"
+              />
+            </label>
           </td>
         </tr>
         <tr v-if="!rows.length">
@@ -69,6 +83,8 @@
         </tr>
       </tbody>
     </table></div>
+
+    <CorrosionReviewPanel v-if="meta.key === 'corrosion'" :tick="reviewTick" />
 
     <div v-if="showCreate" class="modal-backdrop" data-testid="create-modal">
       <form class="modal" @submit.prevent="submitCreate">
@@ -101,9 +117,11 @@ import {
   downloadEntries,
   listEntries,
   moduleMeta,
+  receiveCoatingFile,
   runAction as applyAction,
 } from '@/api/local-service'
 import type { EntryRow } from '@/data/types'
+import CorrosionReviewPanel from '@/views/CorrosionReviewPanel.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
@@ -115,6 +133,7 @@ const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
+const reviewTick = ref(0)
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
   { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },
@@ -170,9 +189,27 @@ async function runAction(action: string, row: EntryRow) {
   try {
     const result = await applyAction(meta.key, Number(row.id), action)
     if (!result.ok) throw new Error(result.message)
+    reviewTick.value++
     await reload()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '操作失败'
+  }
+}
+
+async function receiveFile(row: EntryRow, event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  errorMessage.value = ''
+  try {
+    const text = await file.text()
+    const result = receiveCoatingFile(Number(row.id), file.name, text)
+    if (!result.ok) throw new Error(result.message)
+    reviewTick.value++
+    await reload()
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : '复测文件接收失败'
   }
 }
 
@@ -192,3 +229,10 @@ async function reload() {
 
 onMounted(reload)
 </script>
+
+<style scoped>
+.receive-link {
+  cursor: pointer;
+  white-space: nowrap;
+}
+</style>
